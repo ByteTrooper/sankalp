@@ -1,0 +1,28 @@
+name: first-call
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  call:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: One real round trip through all four Sarvam calls
+        env:
+          SARVAM_API_KEY: ${{ secrets.SARVAM_API_KEY }}
+          PYTHONPATH: .
+        run: python scripts/first_call.py
+      - name: Record what came back
+        run: |
+          git config user.name "Harshith Chowtapalli"
+          git config user.email "harshith130602@gmail.com"
+          git add docs/first-call.md
+          git diff --quiet --cached || git commit -m "docs: record the first live Sarvam call"
+          git push
