@@ -19,7 +19,7 @@ Built for the Sarvam Year-End Hackathon, Dec 25-30 2026.
 
 | Piece | State |
 | --- | --- |
-| Store, streak rules, CLI | Working, 9 tests, no network |
+| Store, streak rules, CLI | Working, 11 tests, no network |
 | Sarvam client (speech in, speech out, translate, chat) | Written against the published API reference; needs `SARVAM_API_KEY` to run |
 | Evening call loop | Next: the scheduler that rings at a set time |
 | Web page with the streak | Next |
@@ -52,13 +52,21 @@ python3 -m sankalp hear answer.wav --language te-IN
 python3 -m sankalp ask 1
 ```
 
+## See the requests without a key
+
+```bash
+SANKALP_DRY_RUN=1 python3 -m sankalp say "Miru e roju ela unnaru?" --language te-IN
+```
+
+That prints the exact method, URL, headers (key redacted) and body each call would send, and nothing leaves the machine. It is how the request shapes are tested without a key.
+
 ## Tests
 
 ```bash
 python3 -m pytest -q
 ```
 
-Nine tests, no network, under two seconds. The Sarvam client is tested for its failure path (missing key) rather than by calling the API in CI.
+Eleven tests, no network, under two seconds. The Sarvam client is tested for its failure path (missing key) rather than by calling the API in CI.
 
 ## Why this shape
 
