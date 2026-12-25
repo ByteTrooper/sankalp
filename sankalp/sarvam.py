@@ -17,6 +17,30 @@ class SarvamError(RuntimeError):
     """Raised when the API answers with a non-2xx status."""
 
 
+def _dry_run() -> bool:
+    """True when SANKALP_DRY_RUN is set: build the request, send nothing."""
+    return os.environ.get("SANKALP_DRY_RUN", "").strip() not in ("", "0", "false")
+
+
+def describe_request(path: str, payload: dict | None = None, multipart: dict | None = None) -> dict:
+    """The request a call would make, with the key never included.
+
+    This is what `SANKALP_DRY_RUN=1` prints, and what the tests assert against,
+    so the shapes are checked without a key and without the network.
+    """
+    described = {
+        "method": "POST",
+        "url": BASE + path,
+        "headers": {"api-subscription-key": "<redacted>", "Content-Type": "application/json"},
+    }
+    if payload is not None:
+        described["json"] = payload
+    if multipart is not None:
+        described["headers"]["Content-Type"] = "multipart/form-data"
+        described["form"] = multipart
+    return described
+
+
 def _key() -> str:
     key = os.environ.get("SARVAM_API_KEY", "").strip()
     if not key:
@@ -25,6 +49,8 @@ def _key() -> str:
 
 
 def _post_json(path: str, payload: dict) -> dict:
+    if _dry_run():
+        return {"dry_run": describe_request(path, payload=payload)}
     body = json.dumps(payload).encode()
     req = urllib.request.Request(
         BASE + path,
@@ -40,6 +66,8 @@ def _post_json(path: str, payload: dict) -> dict:
 
 
 def _post_multipart(path: str, fields: dict, file_field: str, file_path: str) -> dict:
+    if _dry_run():
+        return {"dry_run": describe_request(path, multipart={**fields, file_field: os.path.basename(file_path)})}
     boundary = uuid.uuid4().hex
     parts = []
     for name, value in fields.items():
@@ -78,6 +106,8 @@ def transcribe(audio_path: str, language_code: str = "unknown") -> str:
         "file",
         audio_path,
     )
+    if "dry_run" in data:
+        return str(data["dry_run"])
     return data.get("transcript", "")
 
 
@@ -93,6 +123,8 @@ def speak(text: str, language_code: str = "en-IN", speaker: str = "shubh") -> by
             "speech_sample_rate": 16000,
         },
     )
+    if "dry_run" in data:
+        return str(data["dry_run"]).encode()
     import base64
 
     audios = data.get("audios") or []
@@ -112,12 +144,16 @@ def translate(text: str, source: str, target: str) -> str:
             "model": "mayura:v1",
         },
     )
+    if "dry_run" in data:
+        return str(data["dry_run"])
     return data.get("translated_text", "")
 
 
 def chat(messages: list[dict], model: str = "sarvam-105b-conversations") -> str:
     """One chat completion. Returns the assistant text."""
     data = _post_json("/v2/chat/completions", {"model": model, "messages": messages})
+    if "dry_run" in data:
+        return str(data["dry_run"])
     try:
         return data["choices"][0]["message"]["content"]
     except (KeyError, IndexError) as exc:

@@ -65,6 +65,9 @@ def cmd_ask(args: argparse.Namespace) -> int:
 
 def cmd_say(args: argparse.Namespace) -> int:
     audio = sarvam.speak(args.text, args.language, args.speaker)
+    if sarvam._dry_run():
+        print(audio.decode())
+        return 0
     with open(args.out, "wb") as handle:
         handle.write(audio)
     print(f"wrote {len(audio)} bytes to {args.out}")
