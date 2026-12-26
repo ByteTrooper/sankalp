@@ -53,6 +53,16 @@
   .empty { color: var(--dim); }
   footer { margin-top: 3rem; border-top: 1px solid var(--line); padding-top: 1rem; color: var(--dim); font-size: .8rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
   .heard { font-size: .9rem; color: var(--dim); }
+  .fallback { margin-top: .75rem; }
+  .fallback input, .answerline input {
+    flex: 1 1 14rem; padding: .6rem .7rem; border: 1px solid var(--line);
+    border-radius: .5rem; background: #fffdf8; color: var(--ink); font: inherit; font-size: .95rem;
+  }
+  .history { display: flex; gap: .3rem; margin-top: .5rem; }
+  .chip { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .7rem; padding: .15rem .4rem; border-radius: .35rem; background: #ece5d5; color: #4a463d; }
+  .chip.good { background: #e2efe3; color: var(--good); }
+  .chip.bad { background: #f6e0d9; color: var(--accent); }
+  .answerline { margin-top: .6rem; display: flex; gap: .5rem; flex-wrap: wrap; }
 </style>
 </head>
 <body>
@@ -70,6 +80,10 @@
       </select>
     </div>
     <button id="say" class="record">Tap, then say your resolution</button>
+    <div class="row fallback">
+      <input id="saytext" type="text" placeholder="No microphone? Type the resolution instead" />
+      <button id="saytyped" class="ghost">Use this</button>
+    </div>
     <p id="saystatus" class="status"></p>
   </section>
 
@@ -174,15 +188,20 @@ function card(item) {
   } else if (item.last_answer) {
     body = `<p class="quote">Last time: “${item.last_answer}”</p>`;
   }
+  const chips = (item.history || [])
+    .map((h) => `<span class="chip ${h.kept ? 'good' : 'bad'}" title="${h.day}">${h.day.slice(5)}</span>`)
+    .join('');
   el.innerHTML = `
     <div class="meta">${item.language} · ${streak}</div>
     <h2>${item.text}</h2>
     ${body}
     <div class="meta">${counts}</div>
+    ${chips ? `<div class="history">${chips}</div>` : ''}
     <div class="actions">
       <button class="ghost" data-ring="${item.id}">${item.ringing ? 'Play the question again' : 'Ring me now'}</button>
       ${item.ringing ? `<button data-answer="${item.id}" data-audio="${item.audio_url}">Answer by voice</button>` : ''}
     </div>
+    ${item.ringing ? `<div class="answerline"><input class="answertext" data-id="${item.id}" placeholder="No microphone? Type the answer instead" /><button class="ghost" data-answer-text="${item.id}">Send</button></div>` : ''}
   `;
   if (item.ringing && item.audio_url) { el.dataset.audio = item.audio_url; }
   return el;
@@ -297,7 +316,55 @@ async function sayResolution() {
 sayHandler = sayResolution;
 $('#say').onclick = sayHandler;
 
+async function sendTypedResolution() {
+  if (busy) return;
+  const field = $('#saytext');
+  const text = field.value.trim();
+  if (!text) { setStatus('Type the resolution first.', true); return; }
+  busy = true;
+  setStatus('Sending your resolution to Mayura…');
+  try {
+    const form = new FormData();
+    form.append('language', $('#lang').value);
+    form.append('text', text);
+    const data = await postForm('/api/resolve', form);
+    setStatus('Kept as “' + data.text + '”');
+    field.value = '';
+    await refresh();
+  } catch (error) {
+    setStatus(error.message, true);
+  } finally {
+    busy = false;
+  }
+}
+
+async function sendTypedAnswer(id) {
+  if (busy) return;
+  const field = document.querySelector(`.answertext[data-id="${id}"]`);
+  const text = field ? field.value.trim() : '';
+  if (!text) { setStatus('Type the answer first.', true); return; }
+  busy = true;
+  setStatus('Sending your answer…');
+  try {
+    const form = new FormData();
+    form.append('resolution_id', id);
+    form.append('text', text);
+    const data = await postForm('/api/checkin', form);
+    setStatus(`“${data.answer}” · ${data.kept ? 'kept' : 'missed'} · ${data.reply}`);
+    play(data.audio_url);
+    await refresh();
+  } catch (error) {
+    setStatus(error.message, true);
+  } finally {
+    busy = false;
+  }
+}
+
+$('#saytyped').onclick = sendTypedResolution;
+
 document.addEventListener('click', (event) => {
+  const typed = event.target.closest('[data-answer-text]');
+  if (typed) { sendTypedAnswer(typed.dataset.answerText); return; }
   const ring = event.target.closest('[data-ring]');
   if (ring) {
     const cardEl = ring.closest('.card');
