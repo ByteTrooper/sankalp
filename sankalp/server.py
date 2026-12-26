@@ -33,6 +33,14 @@ AUDIO_DIR = Path(os.environ.get("SANKALP_AUDIO_DIR", "/tmp/sankalp-audio"))
 DB_PATH = os.environ.get("SANKALP_DB", "sankalp.db")
 INDEX = Path(__file__).resolve().parent / "templates" / "index.html"
 
+LANGUAGE_NAMES = {"te-IN": "Telugu", "hi-IN": "Hindi", "en-IN": "English"}
+
+
+def language_name(code: str) -> str:
+    """The model is asked in a language name, not a code: given 'te-IN' it guessed Marathi."""
+    return LANGUAGE_NAMES.get(code, code)
+
+
 CALLS_SCHEMA = """
 CREATE TABLE IF NOT EXISTS calls (
     resolution_id INTEGER NOT NULL,
@@ -99,7 +107,9 @@ def _question(conn: sqlite3.Connection, row: sqlite3.Row) -> str:
         f"Their resolution: {row['text']}. "
         f"Kept so far {s['kept']}, missed {s['missed']}, current streak {s['streak']} days. "
         f"Last answer: {s['last_answer'] or 'none yet'}. "
-        f"Speak in {row['language']}. At most 25 words. No emoji, no quotes."
+        f"Write it in {language_name(row['language'])}. "
+        "It must ask how today went with that resolution, not what the resolution means. "
+        "At most 25 words. No emoji, no quotes."
     )
     text = sarvam.chat(
         [
@@ -137,7 +147,7 @@ def _reply(answer: str, resolution: str, kept: bool, streak: int, language: str)
                 "role": "user",
                 "content": (
                     f"Resolution: {resolution}\nThey said: {answer}\nKept today: {kept}\n"
-                    f"Streak: {streak} days\nReply in {language}. At most 20 words."
+                    f"Streak: {streak} days\nReply in {language_name(language)}. At most 20 words."
                 ),
             },
         ]
