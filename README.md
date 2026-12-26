@@ -2,9 +2,11 @@
 
 **A resolution you say out loud, and a voice that asks you about it every evening.**
 
-Most resolution apps are a checkbox you lie to. Sankalp is a phone call: you tell it your resolution in your own language, it remembers it, and then it rings you each evening and asks how it went. Your answer is speech, not a tap, and the streak is what you actually said.
+Most resolution apps are a checkbox you lie to. Sankalp is a voice: you tell it your resolution in your own language, it remembers it, and every evening it asks you how it went. Your answer is speech, not a tap, and the streak is what you actually said.
 
 Built for the Sarvam Year-End Hackathon, Dec 25-30 2026.
+
+**Live: https://sankalp-2x2s.onrender.com** (free Render instance, so the first load after a quiet spell takes a few seconds to wake)
 
 ## What it uses from Sarvam
 
@@ -12,26 +14,45 @@ Built for the Sarvam Year-End Hackathon, Dec 25-30 2026.
 | --- | --- | --- |
 | Speech to text | `saaras:v4` | Hears the resolution and each evening's answer in Telugu, Hindi or English |
 | Text to speech | `bulbul:v3` | Asks the evening question out loud, in the same language |
-| Translate | `mayura:v1` | Moves a resolution between languages without losing the point |
-| Chat | `sarvam-105b-conversations` | Writes the follow-up question from the streak and the last answer |
+| Translate | `mayura:v1` | Puts the resolution into English so the streak is readable, and keeps the language you spoke |
+| Chat | `sarvam-105b-conversations` | Writes tonight's question from the streak and the last answer, decides kept or missed from what you said, and writes the reply |
 
 ## What works today
 
 | Piece | State |
 | --- | --- |
-| Store, streak rules, CLI | Working, 11 tests, no network |
-| Sarvam client (speech in, speech out, translate, chat) | Written against the published API reference; needs `SARVAM_API_KEY` to run |
-| Evening call loop | Next: the scheduler that rings at a set time |
-| Web page with the streak | Next |
+| Store, streak rules, CLI | Working, tested offline |
+| Web page: speak a resolution, see the streak | Working, live |
+| Evening question written by Sarvam 105B and spoken by Bulbul | Working, live |
+| Answer by voice, judged kept or missed, reply spoken back | Working, live |
+| Scheduler that writes the evening question at the set hour | Working: a background thread checks every 30 seconds and writes the question for every resolution that is unanswered at 20:00 Asia/Kolkata |
+| A real phone call | Not done, on purpose. A PSTN leg needs a paid telephony account, so the call happens in the browser: the page plays the question and records your answer. Nothing here pretends a phone rings |
 
-Nothing in this table is a claim about a demo that does not exist yet.
+Every number and quote below comes from a real run against the live app, not from a mock.
+
+## Try it in a minute
+
+1. Open the live link, pick a language, tap the red button and say your resolution. Saaras transcribes it, Mayura translates it, and the card appears.
+2. Press **Ring me now**. Sarvam 105B writes the evening question and Bulbul speaks it; the audio plays in the page.
+3. Press **Answer by voice**, say how it went, and tap again. Saaras transcribes your answer, 105B decides kept or missed, writes a reply, Bulbul speaks it, and the streak moves.
+
+You do not have to wait until 20:00 to see the loop, but if you do, the scheduler has already written the question by then and the card shows it waiting for you.
 
 ## Run it
 
-Requires Python 3.10+ and nothing else.
+Requires Python 3.10+.
 
 ```bash
-export SARVAM_API_KEY=...          # from the Sarvam dashboard
+python3 -m pip install -r requirements.txt
+export SARVAM_API_KEY=... # from the Sarvam dashboard
+uvicorn sankalp.server:app --port 8000
+```
+
+Then open http://localhost:8000.
+
+The command line works too, against the same store:
+
+```bash
 python3 -m sankalp add "Walk 5 km every evening" --language te-IN
 python3 -m sankalp checkin 1 "did it, walked to the park" --day 2026-12-25
 python3 -m sankalp summary 1
@@ -44,13 +65,17 @@ resolution 1: 1 kept, 0 missed, streak 1
 last answer: did it, walked to the park
 ```
 
-The Sarvam calls:
+## The API the page talks to
 
-```bash
-python3 -m sankalp say "Miru e roju ela unnaru?" --language te-IN --out question.wav
-python3 -m sankalp hear answer.wav --language te-IN
-python3 -m sankalp ask 1
-```
+| Route | What it does |
+| --- | --- |
+| `GET /` | the page |
+| `GET /api/state` | every resolution, its streak, and whether tonight's question is waiting |
+| `POST /api/resolve` | audio or text in, English text out (Saaras, then Mayura) |
+| `POST /api/ask/{id}` | write and speak tonight's question (105B, then Bulbul) |
+| `POST /api/checkin` | audio in, kept or missed out, with a spoken reply |
+| `GET /api/audio/{name}` | the WAV Bulbul produced |
+| `GET /healthz` | whether the key is present, the evening hour, the timezone |
 
 ## See the requests without a key
 
@@ -66,19 +91,20 @@ That prints the exact method, URL, headers (key redacted) and body each call wou
 python3 -m pytest -q
 ```
 
-Eleven tests, no network, under two seconds. The Sarvam client is tested for its failure path (missing key) rather than by calling the API in CI.
+Eighteen tests, no network, under two seconds. The Sarvam client is stubbed in the web tests, so the routes, the streak rules and the kept-or-missed path are checked without spending a credit. CI runs them on Python 3.10 and 3.12.
 
-## Why this shape
+## Where the key lives
 
-Voice is the only interface a resolution can survive. Opening an app is a decision you can skip; a call at 8 pm in your own language is harder to dodge, and the answer is a sentence you have to mean. That is also where Sarvam's stack is strongest: Indian-language speech in, speech out, and translation that keeps the tone.
+`SARVAM_API_KEY` is an environment variable: a GitHub Actions secret for the first-call workflow, and a Render environment variable for the live app. It is not in this repo, not in a commit, and not in any file.
 
 ## Layout
 
-- `sankalp/sarvam.py` - the four API calls, standard library only
-- `sankalp/store.py` - sqlite tables and the streak rule
-- `sankalp/cli.py` - `add`, `checkin`, `summary`, `ask`, `say`, `hear`
-- `tests/` - the store and CLI, no network
-
-## Status
-
-Day 1 of the hackathon. The honest state is in the table above, and it changes with every commit.
+```
+sankalp/store.py      resolutions, check-ins, the streak rules
+sankalp/sarvam.py     the four Sarvam calls, with a dry-run mode
+sankalp/cli.py        the command line
+sankalp/server.py     the web app, the routes and the evening scheduler
+sankalp/templates/    the page
+tests/                offline tests for the store, the client and the routes
+docs/first-call.md    the first live run of all four calls, recorded by a workflow
+```
