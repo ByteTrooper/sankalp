@@ -8,6 +8,8 @@ Built for the Sarvam Year-End Hackathon, Dec 25-30 2026.
 
 **Live: https://sankalp-2x2s.onrender.com** (free Render instance, so the first load after a quiet spell takes a few seconds to wake)
 
+A 15-second recording of one real run, typed resolution to kept answer: [docs/sankalp-checkpoint2-15s.mp4](docs/sankalp-checkpoint2-15s.mp4)
+
 ## What it uses from Sarvam
 
 | Product | Model | What it does here |
