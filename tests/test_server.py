@@ -79,6 +79,7 @@ def test_answer_is_judged_and_moves_the_streak(client):
     state = client.get("/api/state").json()
     assert state["resolutions"][0]["ringing"] is False
     assert state["resolutions"][0]["kept_today"] is True
+    assert state["resolutions"][0]["history"] == [{"day": server.now().date().isoformat(), "kept": True}]
 
 
 def test_missing_audio_is_a_404(client):
