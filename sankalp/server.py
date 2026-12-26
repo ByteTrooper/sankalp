@@ -187,6 +187,10 @@ def state() -> dict:
             "SELECT answer, kept FROM checkins WHERE resolution_id = ? AND day = ?",
             (row["id"], today),
         ).fetchone()
+        history = conn.execute(
+            "SELECT day, kept FROM checkins WHERE resolution_id = ? ORDER BY day DESC LIMIT 7",
+            (row["id"],),
+        ).fetchall()
         resolutions.append(
             {
                 "id": row["id"],
@@ -202,6 +206,9 @@ def state() -> dict:
                 "audio_url": f"/api/audio/{call['audio']}" if call else None,
                 "answered_today": answered["answer"] if answered else None,
                 "kept_today": bool(answered["kept"]) if answered else None,
+                "history": [
+                    {"day": h["day"], "kept": bool(h["kept"])} for h in reversed(history)
+                ],
             }
         )
     return {
