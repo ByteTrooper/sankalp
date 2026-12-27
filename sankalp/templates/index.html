@@ -306,8 +306,9 @@ async function sayResolution() {
     form.append('language', language);
     form.append('audio', await toWav(blob), 'resolution.wav');
     const data = await postForm('/api/resolve', form);
-    setStatus(`Heard “${data.heard}” · kept as “${data.text}”`);
+    setStatus(`Heard “${data.heard}” · kept as “${data.text}”. Ringing you now…`);
     await refresh();
+    setTimeout(() => ringNow(data.id), 300);
   } catch (error) {
     setStatus(error.message, true);
   } finally {
@@ -333,9 +334,10 @@ async function sendTypedResolution() {
     form.append('language', $('#lang').value);
     form.append('text', text);
     const data = await postForm('/api/resolve', form);
-    setStatus('Kept as “' + data.text + '”');
+    setStatus('Kept as “' + data.text + '”. Ringing you now…');
     field.value = '';
     await refresh();
+    setTimeout(() => ringNow(data.id), 300);
   } catch (error) {
     setStatus(error.message, true);
   } finally {
