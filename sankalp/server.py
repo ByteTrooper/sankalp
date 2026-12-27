@@ -241,6 +241,10 @@ async def resolve(
     spoken = heard or text.strip()
     if not spoken:
         raise HTTPException(status_code=400, detail="no speech and no text arrived")
+    if not heard and language != "en-IN" and spoken.isascii():
+        # A typed resolution is not evidence of the language it was spoken in, and
+        # an English sentence answered in Telugu is the first thing a new user trips on.
+        language = "en-IN"
     english = (
         spoken
         if language.startswith("en")
