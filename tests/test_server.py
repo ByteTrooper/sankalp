@@ -94,3 +94,12 @@ def test_the_language_name_is_sent_to_the_model_not_the_code():
     assert server.language_name("te-IN") == "Telugu"
     assert server.language_name("ta-IN") == "Tamil"
     assert server.language_name("xx-YY") == "xx-YY"
+
+
+def test_a_typed_resolution_does_not_get_answered_in_another_language(client):
+    body = client.post(
+        "/api/resolve", data={"language": "te-IN", "text": "I will read ten pages every night"}
+    ).json()
+    state = client.get("/api/state").json()
+    assert body["text"] == "I will read ten pages every night"
+    assert state["resolutions"][0]["language"] == "en-IN"
