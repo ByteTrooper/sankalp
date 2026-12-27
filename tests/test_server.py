@@ -88,3 +88,9 @@ def test_missing_audio_is_a_404(client):
 
 def test_unknown_resolution_is_a_404(client):
     assert client.post("/api/ask/999").status_code == 404
+
+
+def test_the_language_name_is_sent_to_the_model_not_the_code():
+    assert server.language_name("te-IN") == "Telugu"
+    assert server.language_name("ta-IN") == "Tamil"
+    assert server.language_name("xx-YY") == "xx-YY"
