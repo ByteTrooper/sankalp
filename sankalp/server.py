@@ -33,7 +33,16 @@ AUDIO_DIR = Path(os.environ.get("SANKALP_AUDIO_DIR", "/tmp/sankalp-audio"))
 DB_PATH = os.environ.get("SANKALP_DB", "sankalp.db")
 INDEX = Path(__file__).resolve().parent / "templates" / "index.html"
 
-LANGUAGE_NAMES = {"te-IN": "Telugu", "hi-IN": "Hindi", "en-IN": "English"}
+LANGUAGE_NAMES = {
+    "te-IN": "Telugu",
+    "hi-IN": "Hindi",
+    "en-IN": "English",
+    "ta-IN": "Tamil",
+    "kn-IN": "Kannada",
+    "ml-IN": "Malayalam",
+    "mr-IN": "Marathi",
+    "bn-IN": "Bengali",
+}
 
 
 def language_name(code: str) -> str:
