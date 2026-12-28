@@ -103,3 +103,19 @@ def test_a_typed_resolution_does_not_get_answered_in_another_language(client):
     state = client.get("/api/state").json()
     assert body["text"] == "I will read ten pages every night"
     assert state["resolutions"][0]["language"] == "en-IN"
+
+
+def test_the_reply_survives_a_reload(client):
+    created = client.post(
+        "/api/resolve", data={"language": "te-IN", "text": "నేను రోజూ నడుస్తాను"}
+    ).json()
+    client.post(f"/api/ask/{created['id']}")
+    answered = client.post(
+        "/api/checkin", data={"resolution_id": created["id"], "text": "నేను నడిచాను"}
+    ).json()
+    assert answered["reply"]
+
+    card = client.get("/api/state").json()["resolutions"][0]
+    assert card["answered_today"]
+    assert card["reply_today"] == answered["reply"]
+    assert card["question"]
