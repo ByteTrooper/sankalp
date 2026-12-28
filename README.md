@@ -14,7 +14,7 @@ A 15-second recording of one real run, typed resolution to kept answer: [docs/sa
 
 | Product | Model | What it does here |
 | --- | --- | --- |
-| Speech to text | `saaras:v4` | Hears the resolution and each evening's answer in Telugu, Hindi or English |
+| Speech to text | `saaras:v4` | Hears the resolution and each evening's answer in any of eight languages: Telugu, Hindi, Tamil, Kannada, Malayalam, Marathi, Bengali and English |
 | Text to speech | `bulbul:v3` | Asks the evening question out loud, in the same language |
 | Translate | `mayura:v1` | Puts the resolution into English so the streak is readable, and keeps the language you spoke |
 | Chat | `sarvam-105b-conversations` | Writes tonight's question from the streak and the last answer, decides kept or missed from what you said, and writes the reply |
@@ -27,6 +27,7 @@ A 15-second recording of one real run, typed resolution to kept answer: [docs/sa
 | Web page: speak a resolution, see the streak | Working, live |
 | Evening question written by Sarvam 105B and spoken by Bulbul | Working, live |
 | Answer by voice, judged kept or missed, reply spoken back | Working, live |
+| Type instead of speaking, for a machine with no mic | Working, live: a typed resolution or answer goes through the same 105B path |
 | Scheduler that writes the evening question at the set hour | Working: a background thread checks every 30 seconds and writes the question for every resolution that is unanswered at 20:00 Asia/Kolkata |
 | A real phone call | Not done, on purpose. A PSTN leg needs a paid telephony account, so the call happens in the browser: the page plays the question and records your answer. Nothing here pretends a phone rings |
 
@@ -93,7 +94,7 @@ That prints the exact method, URL, headers (key redacted) and body each call wou
 python3 -m pytest -q
 ```
 
-Eighteen tests, no network, under two seconds. The Sarvam client is stubbed in the web tests, so the routes, the streak rules and the kept-or-missed path are checked without spending a credit. CI runs them on Python 3.10 and 3.12.
+Twenty tests, no network, under two seconds. The Sarvam client is stubbed in the web tests, so the routes, the streak rules and the kept-or-missed path are checked without spending a credit. CI runs them on Python 3.10 and 3.12.
 
 ## Where the key lives
 
