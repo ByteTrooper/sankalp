@@ -47,6 +47,8 @@
   .meta { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .76rem; color: var(--dim); text-transform: uppercase; letter-spacing: .06em; }
   .streak { display: inline-block; padding: .12rem .5rem; border-radius: 999px; background: #ece5d5; color: var(--ink); }
   .streak.on { background: #e2efe3; color: var(--good); }
+  .quote.said { color: #3f3a31; }
+  .asked { color: #6b6559; font-size: .85rem; margin: .2rem 0 0; }
   .quote { margin: .6rem 0; color: #35312a; font-style: italic; }
   .actions { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: .75rem; }
   .ringing { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(179,64,31,.12); }
@@ -190,6 +192,8 @@ function card(item) {
     body = `<p class="quote">“${item.question || ''}”</p>`;
   } else if (item.answered_today) {
     body = `<p class="quote">Today: “${item.answered_today}” — ${item.kept_today ? 'kept' : 'missed'}</p>`;
+    if (item.reply_today) body += `<p class="quote said">Sankalp: “${item.reply_today}”</p>`;
+    if (item.question) body += `<p class="asked">Asked tonight: “${item.question}”</p>`;
   } else if (item.last_answer) {
     body = `<p class="quote">Last time: “${item.last_answer}”</p>`;
   }
