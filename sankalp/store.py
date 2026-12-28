@@ -17,7 +17,8 @@ CREATE TABLE IF NOT EXISTS checkins (
     resolution_id INTEGER NOT NULL REFERENCES resolutions(id),
     day TEXT NOT NULL,
     answer TEXT NOT NULL,
-    kept INTEGER NOT NULL
+    kept INTEGER NOT NULL,
+    reply TEXT
 );
 """
 
@@ -26,7 +27,16 @@ def connect(path: str | None = None) -> sqlite3.Connection:
     path = path or os.environ.get("SANKALP_DB", "sankalp.db")
     conn = sqlite3.connect(path)
     conn.executescript(SCHEMA)
+    _add_missing_columns(conn)
     return conn
+
+
+def _add_missing_columns(conn: sqlite3.Connection) -> None:
+    """Bring a database made before the reply column up to date, in place."""
+    have = {row[1] for row in conn.execute("PRAGMA table_info(checkins)")}
+    if "reply" not in have:
+        conn.execute("ALTER TABLE checkins ADD COLUMN reply TEXT")
+        conn.commit()
 
 
 def add_resolution(conn: sqlite3.Connection, text: str, language: str, on: str | None = None) -> int:
@@ -44,6 +54,16 @@ def add_checkin(conn: sqlite3.Connection, resolution_id: int, answer: str, kept:
     conn.execute(
         "INSERT INTO checkins (resolution_id, day, answer, kept) VALUES (?, ?, ?, ?)",
         (resolution_id, day, answer, 1 if kept else 0),
+    )
+    conn.commit()
+
+
+def set_reply(conn: sqlite3.Connection, resolution_id: int, reply: str, day: str | None = None) -> None:
+    """Keep what Sankalp said back, so the exchange survives a reload."""
+    day = day or date.today().isoformat()
+    conn.execute(
+        "UPDATE checkins SET reply = ? WHERE resolution_id = ? AND day = ?",
+        (reply, resolution_id, day),
     )
     conn.commit()
 
