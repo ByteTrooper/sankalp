@@ -94,7 +94,7 @@ That prints the exact method, URL, headers (key redacted) and body each call wou
 python3 -m pytest -q
 ```
 
-Twenty tests, no network, under two seconds. The Sarvam client is stubbed in the web tests, so the routes, the streak rules and the kept-or-missed path are checked without spending a credit. CI runs them on Python 3.10 and 3.12.
+Twenty-one tests, no network, under two seconds. The Sarvam client is stubbed in the web tests, so the routes, the streak rules and the kept-or-missed path are checked without spending a credit. CI runs them on Python 3.10 and 3.12.
 
 ## Where the key lives
 
