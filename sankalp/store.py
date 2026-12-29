@@ -18,7 +18,8 @@ CREATE TABLE IF NOT EXISTS checkins (
     day TEXT NOT NULL,
     answer TEXT NOT NULL,
     kept INTEGER NOT NULL,
-    reply TEXT
+    reply TEXT,
+    reply_audio TEXT
 );
 """
 
@@ -36,7 +37,9 @@ def _add_missing_columns(conn: sqlite3.Connection) -> None:
     have = {row[1] for row in conn.execute("PRAGMA table_info(checkins)")}
     if "reply" not in have:
         conn.execute("ALTER TABLE checkins ADD COLUMN reply TEXT")
-        conn.commit()
+    if "reply_audio" not in have:
+        conn.execute("ALTER TABLE checkins ADD COLUMN reply_audio TEXT")
+    conn.commit()
 
 
 def add_resolution(conn: sqlite3.Connection, text: str, language: str, on: str | None = None) -> int:
@@ -58,12 +61,18 @@ def add_checkin(conn: sqlite3.Connection, resolution_id: int, answer: str, kept:
     conn.commit()
 
 
-def set_reply(conn: sqlite3.Connection, resolution_id: int, reply: str, day: str | None = None) -> None:
-    """Keep what Sankalp said back, so the exchange survives a reload."""
+def set_reply(
+    conn: sqlite3.Connection,
+    resolution_id: int,
+    reply: str,
+    day: str | None = None,
+    audio: str | None = None,
+) -> None:
+    """Keep what Sankalp said back, and the audio of it, so the exchange survives a reload."""
     day = day or date.today().isoformat()
     conn.execute(
-        "UPDATE checkins SET reply = ? WHERE resolution_id = ? AND day = ?",
-        (reply, resolution_id, day),
+        "UPDATE checkins SET reply = ?, reply_audio = ? WHERE resolution_id = ? AND day = ?",
+        (reply, audio, resolution_id, day),
     )
     conn.commit()
 
