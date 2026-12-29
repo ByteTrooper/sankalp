@@ -119,3 +119,15 @@ def test_the_reply_survives_a_reload(client):
     assert card["answered_today"]
     assert card["reply_today"] == answered["reply"]
     assert card["question"]
+
+
+def test_the_reply_audio_can_be_replayed_after_a_reload(client):
+    created = client.post(
+        "/api/resolve", data={"language": "te-IN", "text": "నేను రోజూ నడుస్తాను"}
+    ).json()
+    client.post(f"/api/ask/{created['id']}")
+    client.post("/api/checkin", data={"resolution_id": created["id"], "text": "నేను నడిచాను"})
+
+    card = client.get("/api/state").json()["resolutions"][0]
+    assert card["reply_audio_url"].startswith("/api/audio/")
+    assert client.get(card["reply_audio_url"]).status_code == 200
