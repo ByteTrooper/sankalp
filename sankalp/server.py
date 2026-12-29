@@ -193,7 +193,7 @@ def state() -> dict:
             (row["id"], today),
         ).fetchone()
         answered = conn.execute(
-            "SELECT answer, kept, reply FROM checkins WHERE resolution_id = ? AND day = ?",
+            "SELECT answer, kept, reply, reply_audio FROM checkins WHERE resolution_id = ? AND day = ?",
             (row["id"], today),
         ).fetchone()
         history = conn.execute(
@@ -215,6 +215,11 @@ def state() -> dict:
                 "audio_url": f"/api/audio/{call['audio']}" if call else None,
                 "answered_today": answered["answer"] if answered else None,
                 "reply_today": answered["reply"] if answered else None,
+                "reply_audio_url": (
+                    f"/api/audio/{answered['reply_audio']}"
+                    if answered and answered["reply_audio"]
+                    else None
+                ),
                 "kept_today": bool(answered["kept"]) if answered else None,
                 "history": [
                     {"day": h["day"], "kept": bool(h["kept"])} for h in reversed(history)
@@ -289,8 +294,8 @@ async def checkin(
     store.add_checkin(conn, resolution_id, answer, kept, now().date().isoformat())
     s = store.summary(conn, resolution_id)
     reply = _reply(answer, row["text"], kept, s["streak"], row["language"])
-    store.set_reply(conn, resolution_id, reply)
     name = _store_audio(sarvam.speak(reply, row["language"]))
+    store.set_reply(conn, resolution_id, reply, audio=name)
     return {
         "answer": answer,
         "kept": kept,
