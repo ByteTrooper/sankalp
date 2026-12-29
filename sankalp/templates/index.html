@@ -211,6 +211,7 @@ function card(item) {
       ${item.ringing ? `<button data-answer="${item.id}" data-audio="${item.audio_url}">Answer by voice</button>` : ''}
     </div>
     ${item.ringing ? `<div class="answerline"><input class="answertext" data-id="${item.id}" placeholder="No microphone? Type the answer instead" /><button class="ghost" data-answer-text="${item.id}">Send</button></div>` : ''}
+    ${!item.ringing && item.reply_audio_url ? `<div class="actions"><button class="ghost" data-play="${item.reply_audio_url}">Play the reply again</button></div>` : ''}
   `;
   if (item.ringing && item.audio_url) { el.dataset.audio = item.audio_url; }
   return el;
@@ -374,6 +375,8 @@ async function sendTypedAnswer(id) {
 $('#saytyped').onclick = sendTypedResolution;
 
 document.addEventListener('click', (event) => {
+  const replay = event.target.closest('[data-play]');
+  if (replay) { play(replay.dataset.play); return; }
   const typed = event.target.closest('[data-answer-text]');
   if (typed) { sendTypedAnswer(typed.dataset.answerText); return; }
   const ring = event.target.closest('[data-ring]');
