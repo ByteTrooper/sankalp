@@ -6,9 +6,11 @@ Most resolution apps are a checkbox you lie to. Sankalp is a voice: you tell it 
 
 Built for the Sarvam Year-End Hackathon, Dec 25-30 2026.
 
-**Live: https://sankalp-2x2s.onrender.com** (free Render instance, so the first load after a quiet spell takes a few seconds to wake)
+**Demo offline, 31 Dec 2026.** The live instance ran on Render's free tier and stopped when the workspace used its 750 free instance hours. It is being moved to a host that does not expire; until then the recording below is the demo, and the code runs locally with the steps under "Run it".
 
 A 15-second recording of one real run, typed resolution to kept answer: [docs/sankalp-checkpoint2-15s.mp4](docs/sankalp-checkpoint2-15s.mp4)
+
+<!-- Live until 31 Dec 2026: **Live: https://sankalp-2x2s.onrender.com** (free Render instance, so the first load after a quiet spell takes a few seconds to wake) -->
 
 ## What it uses from Sarvam
 
@@ -31,9 +33,13 @@ A 15-second recording of one real run, typed resolution to kept answer: [docs/sa
 | Scheduler that writes the evening question at the set hour | Working: a background thread checks every 30 seconds and writes the question for every resolution that is unanswered at 20:00 Asia/Kolkata |
 | A real phone call | Not done, on purpose. A PSTN leg needs a paid telephony account, so the call happens in the browser: the page plays the question and records your answer. Nothing here pretends a phone rings |
 
+Where the table says live, the app works but its hosted instance is offline as of 31 Dec 2026; the recording is the demo until it is hosted again.
+
 Every number and quote below comes from a real run against the live app, not from a mock.
 
 ## Try it in a minute
+
+These steps need the running app, either the hosted one once it is back or a local copy from "Run it" below. While it is offline, the recording above shows the same loop.
 
 1. Open the live link, pick a language, tap the red button and say your resolution. Saaras transcribes it, Mayura translates it, and the card appears.
 2. Press **Ring me now**. Sarvam 105B writes the evening question and Bulbul speaks it; the audio plays in the page.
