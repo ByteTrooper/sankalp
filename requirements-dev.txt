@@ -1,0 +1,5 @@
+# The app, plus what the tests need: the runner and the HTTP client Starlette's
+# TestClient uses. CI installs this file, so a local run and CI agree.
+-r requirements.txt
+pytest==9.2.0
+httpx==0.29.0
