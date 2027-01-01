@@ -63,11 +63,12 @@ The command line works too, against the same store:
 
 ```bash
 python3 -m sankalp add "Walk 5 km every evening" --language te-IN
-python3 -m sankalp checkin 1 "did it, walked to the park" --day 2026-12-25
+python3 -m sankalp checkin 1 "did it, walked to the park" --day "$(date +%F)"
 python3 -m sankalp summary 1
 ```
 
-That prints, from a real run:
+The check-in is dated today, because the streak counts consecutive days ending today: with a fixed
+date in the past the same commands print `streak 0`. That prints, from a real run:
 
 ```
 resolution 1: 1 kept, 0 missed, streak 1
@@ -97,10 +98,12 @@ That prints the exact method, URL, headers (key redacted) and body each call wou
 ## Tests
 
 ```bash
+python3 -m pip install -r requirements-dev.txt
 python3 -m pytest -q
 ```
 
-Twenty-two tests, no network, under two seconds. The Sarvam client is stubbed in the web tests, so the routes, the streak rules and the kept-or-missed path are checked without spending a credit. CI runs them on Python 3.10 and 3.12.
+`requirements.txt` is the app; `requirements-dev.txt` adds the test runner and the HTTP client the
+web tests use, so the command above works on a fresh clone. Twenty-two tests, no network, under two seconds. The Sarvam client is stubbed in the web tests, so the routes, the streak rules and the kept-or-missed path are checked without spending a credit. CI runs them on Python 3.10 and 3.12.
 
 ## Where the key lives
 
